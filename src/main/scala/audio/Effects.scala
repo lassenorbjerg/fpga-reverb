@@ -70,3 +70,18 @@ class Gain(threshold: Option[Int])(implicit params: AudioParams)
   
   oneCycleStartDoneHandshake(processedSample)
 }
+
+class Adder(
+  sampleToAdd: DecoupledIO[SInt]
+)(implicit params: AudioParams) extends AudioEffect {
+  val outValid = RegInit(false.B)
+  when (!outValid && in.valid && sampleToAdd.valid) {
+    outValid := true.B
+  }.otherwise {
+    outValid := false.B
+  }
+  in.ready := !outValid
+  out.valid := outValid
+  out.bits := in.bits + sampleToAdd.bits
+}
+
