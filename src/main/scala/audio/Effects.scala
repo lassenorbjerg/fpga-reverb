@@ -105,13 +105,13 @@ class Adder(implicit params: AudioParams)
   * ```                        
   *
   * @param K: How many sample to delay by
-  * @param alpha: Signed Scaling factor. Delayed sample is multiplied by this.
+  // * @param alpha: Signed Scaling factor. Delayed sample is multiplied by this.
   * @param params
   */
-class CombFilter(K: Int, alpha: Int)(implicit params: AudioParams) extends AudioEffect {  
+class CombFilter(K: Int)(implicit params: AudioParams) extends AudioEffect {  
   val delay = Module(new Delay(K))
+  // TODO: Add proper alpha fraction. Right now we just send switch gain
   val gain = Module(new Gain(threshold=Some(params.maxGain)))
-
   val delayChain = AudioEffect.chain(in, Seq(delay, gain), en=en)
   val adder = Module(new Adder)
 

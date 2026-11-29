@@ -18,6 +18,10 @@ Adder
   - Gain
 - Src sample
 
+I need to add a way to give a fractional alpha
+- Might not need a big focus
+  - We just half it for now
+
 # 0.4.1 - Adder (FIR)
 
 This is OOP after all. So we might as well make individual components.
