@@ -30,6 +30,10 @@ The adder itself
   - How would I do that deriving from AudioEffect?
     - If I just add an io field `in2`
 
+Probably need to add `sampleToAdd` as IO.
+- We flip it
+
+Tests pass. Easy
 
 # 0.4.0 - Create Comb filter
 
