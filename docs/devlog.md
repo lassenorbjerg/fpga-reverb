@@ -22,6 +22,9 @@ I need to add a way to give a fractional alpha
 - Might not need a big focus
   - We just half it for now
 
+I guess gain negative does not do anything
+- it needs to divide
+
 # 0.4.1 - Adder (FIR)
 
 This is OOP after all. So we might as well make individual components.
