@@ -155,3 +155,75 @@ class GainSpec extends AudioEffectSpec {
     }
   }
 }
+
+class AdderSpec extends AudioEffectSpec {
+
+  def enqInAndAdd(dut: Adder, inData: SInt, addData: SInt): Unit = {
+    dut.in.bits.poke(inData)
+    dut.in.valid.poke(true.B)
+    dut.sampleToAdd.bits.poke(addData)
+    dut.sampleToAdd.valid.poke(true.B)
+    fork
+      .withRegion(Monitor) {
+        while (
+          (dut.in.ready
+            .peek()
+            .litToBoolean || dut.sampleToAdd.ready.peek().litToBoolean) == false
+        ) {
+          dut.clock.step(1)
+        }
+      }
+      .joinAndStep(dut.clock)
+  }
+  "Adder" should "Return sample when adding 0" in {
+    testEffect(new Adder) { dut =>
+      dut.sampleToAdd.initSource().setSourceClock(dut.clock)
+
+      enqInAndAdd(dut, 10.S, 0.S)
+      dut.out.expectDequeue(10.S)
+
+      enqInAndAdd(dut, 0.S, 0.S)
+      dut.out.expectDequeue(0.S)
+
+      enqInAndAdd(dut, 0.S, 10.S)
+      dut.out.expectDequeue(10.S)
+
+    }
+  }
+  "Adder" should "Add amplitudes of signed samples" in {
+    testEffect(new Adder) { dut =>
+      dut.sampleToAdd.initSource().setSourceClock(dut.clock)
+
+      val valIns = Seq(-100, -1, 0, 1, 20, 100)
+      val valAdds = Seq(-100, -20, -1, 0, 1, 2, 10, 20, 100)
+
+      valIns.foreach(in =>
+        valAdds.foreach({ add =>
+          enqInAndAdd(dut, in.S, add.S)
+          dut.out.expectDequeue((in + add).S)
+        })
+      )
+
+    }
+  }
+  "Adder" should "Add amplitudes of signed samples. Explicit" in {
+    testEffect(new Adder) { dut =>
+      dut.sampleToAdd.initSource().setSourceClock(dut.clock)
+
+      enqInAndAdd(dut, -100.S, -100.S)
+      dut.out.expectDequeue((-200).S)
+      enqInAndAdd(dut, -100.S, 100.S)
+      dut.out.expectDequeue(0.S)
+    }
+  }
+  "Adder" should "Overflow i guess" in {
+    testEffect(new Adder) { dut =>
+      dut.sampleToAdd.initSource().setSourceClock(dut.clock)
+
+      enqInAndAdd(dut, p.maxSampleVal.S, 1.S)
+      dut.out.expectDequeue(p.minSampleVal.S)
+      enqInAndAdd(dut, -1.S, p.minSampleVal.S)
+      dut.out.expectDequeue(p.maxSampleVal.S)
+    }
+  }
+}

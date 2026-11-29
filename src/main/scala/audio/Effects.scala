@@ -1,10 +1,10 @@
 package audio
 
+import chisel.lib.fifo._
 import chisel3._
 import chisel3.util._
 import utils.SampleHelper.saturate
 import utils._
-import chisel.lib.fifo._
 
 import util._
 
@@ -57,7 +57,7 @@ class Delay(delaySamples: Int)(implicit params: AudioParams)
 
 class Gain(threshold: Option[Int])(implicit params: AudioParams)
     extends StartDoneEffect() {
-  
+
   val gainedSample = WireDefault(0.S(params.sampleWidth.W))
   val processedSample = WireDefault(0.S(params.sampleWidth.W))
   gainedSample := sampleIn * switches.gain
@@ -67,6 +67,27 @@ class Gain(threshold: Option[Int])(implicit params: AudioParams)
   } else {
     processedSample := gainedSample
   }
-  
+
   oneCycleStartDoneHandshake(processedSample)
+}
+
+class Adder(implicit params: AudioParams)
+    extends AudioEffect {
+  val sampleToAdd = IO(Flipped(DecoupledIO(params.sample)))
+  
+  val outReg = RegInit(0.S(params.sampleWidth.W))
+  val outValid = RegInit(false.B)
+
+  val added = in.bits + sampleToAdd.bits
+
+  when(in.fire && sampleToAdd.fire && !outValid) {
+    outValid := true.B
+    outReg := added
+  }.otherwise {
+    outValid := false.B
+  }
+  in.ready := !outValid
+  sampleToAdd.ready := !outValid
+  out.valid := outValid
+  out.bits := outReg
 }
