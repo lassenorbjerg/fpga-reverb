@@ -16,7 +16,7 @@ import utils._
   *   - out.valid may depend on in.valid, never on out.ready.
   *   - Stall with ready instead of dropping samples.
   * Contract:
-  *   - switches.en must send the sample unaltered to sampleOut
+  *   - switches.en=0 must send the sample unaltered to sampleOut
   *   - in and out handshakes must be respected
   * Notes: `StartDoneEffect` extends `AudioEffect`. It implements a Start/Done handshake
   */
@@ -26,6 +26,7 @@ abstract class AudioEffect()(implicit params: AudioParams) extends Module {
   val out = IO(Decoupled(params.sample))
   val switches = IO(Input(new Switches))
 
+  val en = switches.en.asBool
 }
 
 /** Read AudioEffect docs for additional info.
@@ -72,9 +73,11 @@ abstract class StartDoneEffect()(implicit params: AudioParams)
 
   /** Macro for generating a start/done handshake. Whenever start is high done
     * gets set high in next cycle.
+    * 
+    * Handles `en` logic.
     *
     * @param processedSample:
-    *   Assumed to be valid depending on start
+    *   Assumed to be valid depending on start. Ignored if `en=0`
     */
   def oneCycleStartDoneHandshake(processedSample: SInt): Unit = {
     val doneReg = RegNext(RegInit(false.B))

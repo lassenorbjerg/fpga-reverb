@@ -10,6 +10,14 @@ Iteration notes from 0.1.0 onward. Raw material for the report (see [report/repo
 | Device | FPGA  | The FPGA receiving the raw audio. It processes the audio and sends it back to the host through UART. |
 |        |       |                                                                                                      |
 
+# 0.4.2 - Comb filter
+
+Adder
+- Effect chain
+  - Delay by K samples
+  - Gain
+- Src sample
+
 # 0.4.1 - Adder (FIR)
 
 This is OOP after all. So we might as well make individual components.

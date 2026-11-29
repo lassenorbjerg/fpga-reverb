@@ -78,7 +78,8 @@ class Adder(implicit params: AudioParams)
   val outReg = RegInit(0.S(params.sampleWidth.W))
   val outValid = RegInit(false.B)
 
-  val added = in.bits + sampleToAdd.bits
+  val toAdd = Mux(en, sampleToAdd.bits, 0.S)
+  val added = in.bits + toAdd
 
   when(in.fire && sampleToAdd.fire && !outValid) {
     outValid := true.B
@@ -90,4 +91,32 @@ class Adder(implicit params: AudioParams)
   sampleToAdd.ready := !outValid
   out.valid := outValid
   out.bits := outReg
+}
+
+/** Add a delayed 
+  * https://en.wikipedia.org/wiki/Comb_filter
+  * 
+  * ```
+  *           <-K->       alpha
+  *       *->[Delay]->[Gain]-*
+  *       |                  |
+  *       |                 \ /
+  * x[n] -*---------------->(+)--> y[n]
+  * ```                        
+  *
+  * @param K: How many sample to delay by
+  * @param alpha: Signed Scaling factor. Delayed sample is multiplied by this.
+  * @param params
+  */
+class CombFilter(K: Int, alpha: Int)(implicit params: AudioParams) extends AudioEffect {  
+  val delay = Module(new Delay(K))
+  val gain = Module(new Gain(threshold=Some(params.maxGain)))
+
+  val delayChain = AudioEffect.chain(in, Seq(delay, gain), en=en)
+  val adder = Module(new Adder)
+
+  adder.in <> in
+  adder.sampleToAdd <> delayChain
+
+  adder.out <> out
 }
