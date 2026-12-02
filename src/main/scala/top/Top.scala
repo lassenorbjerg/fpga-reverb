@@ -46,7 +46,7 @@ object Top extends App {
 
   VerilogGen(
     new Top(audioParams = audioParams),
-    "delay",
+    Env.fileName,
     outDir = "generated"
   )
 }

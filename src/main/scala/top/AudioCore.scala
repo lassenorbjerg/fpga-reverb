@@ -10,8 +10,7 @@ import utils._
 /** Handles what to do with the received UART bytes. And which bytes to send
   * out.
   */
-class AudioCore(p: AudioParams = AudioParams.hardware)
-    extends Module {
+class AudioCore(p: AudioParams = AudioParams.hardware) extends Module {
   implicit val params: AudioParams = p
   val io = IO(new Bundle {
     val rx = Flipped(new UartIO())
@@ -26,8 +25,13 @@ class AudioCore(p: AudioParams = AudioParams.hardware)
   toSamples.in <> Queue(io.rx, 16)
   val samples = toSamples.out
 
-  val delaySamples: Int = msToSampleDelay(p.msDelay) // runtime sanity check
-  val effect1: Delay = Module(new Delay(delaySamples))
+  val delaySamples: Int = msToSampleDelay(p.msDelay)
+
+  /** Have the delayed be louder than the main sample
+    */
+  val effect1: CombFilter = Module(
+    new CombFilter(K = delaySamples, alpha = Some(0.75))
+  )
 
   val effects: Seq[AudioEffect] = Seq(
     effect1
