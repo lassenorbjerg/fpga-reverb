@@ -169,3 +169,31 @@ class CombFilter(K: Int, alpha: Option[Double] = None)(implicit
 
   adder.out <> out
 }
+
+/** Sends out a 0 every K samples for K samples.
+  *
+  * @param p
+  */
+class Stutter(implicit val p: AudioParams) extends StartDoneEffect {
+  val K = IO(Input(UInt(p.stutterWidth.W)))
+
+  /** We reset this to K whenever we switch playing
+    */
+  val cntr = RegInit(0.U(K.getWidth.W))
+
+  /** If false we are cutting playback
+    */
+  val playing = RegInit(1.B)
+
+  when(start) {
+    when(cntr === K - 1.U) {
+      cntr := 0.U
+      playing := !playing
+    }.otherwise {
+      cntr := cntr + 1.U
+    }
+  }
+
+  oneCycleStartDoneHandshake(Mux(playing, sampleIn, 0.S))
+
+}
