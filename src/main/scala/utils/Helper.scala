@@ -64,15 +64,24 @@ object SampleHelper {
     *   2. Multiply them as if they were regular integers.
     *   3. Bitshift the product to the right by 15 bits.
     *
+    * AI adapted it to hw
+    * 
+    * THis was my attempt:
+    * val volume = Wire(SInt((p.sampleWidth * 2).W))
+    * val upSamp = Wire(SInt((p.sampleWidth * 2).W))
+    * volume := gain.zext
+    * upSamp := sample
+    * (volume * upSamp) >> (p.sampleWidth - 1)
+    * 
     * @param sample
     * @param gain
     * @return
     */
   def gainer(sample: SInt, gain: UInt)(implicit p: AudioParams): SInt = {
-    val volume = Wire(SInt((p.sampleWidth * 2).W))
-    val upSamp = Wire(SInt((p.sampleWidth * 2).W))
-    volume := gain.zext
-    upSamp := sample
-    (volume * upSamp) >> (p.sampleWidth - 1)
+    val prod   = sample * gain.zext                       // sw + gw + 1 bits
+    val scaled = prod >> (p.gainWidth - 1)                // unity = 1 << (gw-1)
+    val maxV   = ((1 << (p.sampleWidth - 1)) - 1).S
+    val minV   = (-(1 << (p.sampleWidth - 1))).S
+    Mux(scaled > maxV, maxV, Mux(scaled < minV, minV, scaled))(p.sampleWidth - 1, 0).asSInt
   }
 }

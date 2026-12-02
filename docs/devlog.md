@@ -33,6 +33,10 @@ S =Sample << samplewid
 G*S >> (samplewid-1)
 ```
 
+Idk how to test it properly.
+
+I don't have time to learn about this in depth. 
+
 # 0.4.1 - Adder (FIR)
 
 This is OOP after all. So we might as well make individual components.

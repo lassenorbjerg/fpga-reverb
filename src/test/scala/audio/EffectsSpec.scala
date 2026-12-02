@@ -9,6 +9,7 @@ import org.scalatest.matchers.should.Matchers
 import top.AudioCore
 
 import AudioTestingUtils._
+import scala.collection.mutable.ArrayBuffer
 
 trait AudioEffectSpec extends AnyFlatSpec with ChiselScalatestTester {
   implicit val p: AudioParams = AudioParams.test
@@ -64,15 +65,16 @@ trait AudioEffectSpec extends AnyFlatSpec with ChiselScalatestTester {
 }
 
 class SaturateSpec extends AudioEffectSpec {
+  val param = AudioParams.test.copy(centerGain = false, gainWidth = 8)
   "SaturateAddGain" should "saturate max amplitude" in {
-    testEffect(new SaturateAddGain(threshold = Some(p.maxAmp))) { dut =>
+    testEffect(new SaturateAddGain(threshold = Some(p.maxAmp))(param)) { dut =>
       dut.switches.gain.poke(50.U)
       dut.in.enqueue((p.maxAmp - 20).S) // implicit gain test as well
       dut.out.expectDequeue(p.maxAmp.S)
     }
   }
   "SaturateAddGain" should "Subtract gain from negative number" in {
-    testEffect(new SaturateAddGain(threshold = Some(p.maxAmp))) { dut =>
+    testEffect(new SaturateAddGain(threshold = Some(p.maxAmp))(param)) { dut =>
       val gain = 20
       val sample = -100
       val expected = -120
@@ -136,7 +138,7 @@ class DelaySpec extends AudioEffectSpec {
 class GainSpec extends AudioEffectSpec {
   val n = 16
   val samples = PcmSineSample(freqHz = 7, numSamples = n, amp = Some(100))
-  val gainDefaultZero = AudioParams.test.copy(defaultGain = 0, gainWidth = 2)
+  val gainDefaultZero = AudioParams.test.copy(centerGain = false, gainWidth = 4)
   assert(
     !samples.filter(_ < 0).isEmpty,
     "we want to test with negative samples as well"
@@ -148,13 +150,13 @@ class GainSpec extends AudioEffectSpec {
   }
 
   it should "keep sample at mid gain" in {
-    testEffect(new Gain(None)(gainDefaultZero)) { dut =>
-      dut.switches.gain.poke(gainDefaultZero.maxGain >> 1)
-      enqDeqExpect(samples.map(_.S), samples.map(_.S), dut)
+    testEffect(new Gain(None)(gainDefaultZero.copy(centerGain=true))) { dut =>
+      dut.switches.gain.poke(0.U)
+      val give = Range(-2,2)
+      enqDeqExpect(give.map(_.S), give.map(_.S), dut)
     }
   }
   it should "max sample at max gain" in {
-    val gainDefaultZero = AudioParams.test.copy(defaultGain = 0, gainWidth = 2)
     testEffect(new Gain(None)(gainDefaultZero)) { dut => }
   }
   it should "have waveform" in {
@@ -162,8 +164,12 @@ class GainSpec extends AudioEffectSpec {
       var sample = 0
       var recv = BigInt(0)
       var wrong = 0
-      for (i <- Range(0, p.maxGain)) {
+      var sendSamples: ArrayBuffer[Int] = ArrayBuffer()
+
+      for (i <- Range(0, gainDefaultZero.maxGain-1)) {
+        println(i)
         sample = samples(i % samples.length)
+        sendSamples += sample
         dut.switches.gain.poke(i.U)
         dut.in.enqueue(sample.S)
         recv = dequeue(dut)

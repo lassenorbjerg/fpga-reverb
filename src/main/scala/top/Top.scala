@@ -10,10 +10,11 @@ import utils._
 /** Reads UART bits and links it to AudioCore as bytes
   */
 class Top(audioParams: AudioParams) extends Module {
+  implicit val p: AudioParams = audioParams
   val io = IO(new Bundle {
     val rxd = Input(Bool())
     val txd = Output(Bool())
-    val sw = Input(SwitchesConfig.T_)
+    val sw = Input(new Switches)
   })
 
   val rx = Module(
@@ -33,7 +34,7 @@ class Top(audioParams: AudioParams) extends Module {
   io.txd := tx.io.txd
 
   val core = Module(new AudioCore(p = audioParams))
-  core.io.sw := io.sw.asTypeOf(new Switches)
+  core.io.sw := io.sw
 
   core.io.rx <> Queue(rx.io.channel, 64)
   tx.io.channel :<>= core.io.tx // consumer :<>= producer

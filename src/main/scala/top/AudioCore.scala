@@ -12,12 +12,12 @@ import utils._
   */
 class AudioCore(p: AudioParams = AudioParams.hardware)
     extends Module {
+  implicit val params: AudioParams = p
   val io = IO(new Bundle {
     val rx = Flipped(new UartIO())
     val tx = new UartIO()
     val sw = Input(new Switches)
   })
-  implicit val params: AudioParams = p
   val en = io.sw.en.asBool || p.enAlwaysHigh.B
 
   val toSamples = Module(new BytesToSample(p))

@@ -1,20 +1,8 @@
 package utils
 
+import audio.AudioParams
 import chisel3._
 import chisel3.util._
-
-class Switches extends Bundle {
-  // The first field declared ends up on the MSBs
-  val en = Input(UInt(1.W))
-  val rest = Input(UInt((Board.amntSwitches - (Env.gainWidth + 1)).W))
-  val gain = Input(UInt(Env.gainWidth.W))
-}
-
-object SwitchesConfig {
-
-  def T_ = UInt(Board.amntSwitches.W)
-
-}
 
 object Board {
   val clockFreq: Int = 100_000_000 // 100MHz

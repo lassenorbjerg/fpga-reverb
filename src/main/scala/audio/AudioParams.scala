@@ -30,7 +30,8 @@ case class AudioParams(
     val clockFreq: Int = Board.clockFreq,
     val msDelay: Int = Env.msDelay,
     val enAlwaysHigh: Boolean = false,
-    val centerGain: Boolean = false
+    val centerGain: Boolean = false,
+    val amntSwitches: Int = Board.amntSwitches
 ) {
   require(sampleWidth > 0, "Sample width must be positive")
   require(sampleWidth <= 24, "Sample width must not exceed 24 bits")
@@ -48,6 +49,14 @@ case class AudioParams(
   /** A fresh sample type. Call it, don't share one instance between ports. */
   def sample: SInt = SInt(sampleWidth.W)
 }
+
+class Switches(implicit p: AudioParams) extends Bundle {
+  // The first field declared ends up on the MSBs
+  val en = Input(UInt(1.W))
+  val rest = Input(UInt((p.amntSwitches - (p.gainWidth + 1)).W))
+  val gain = Input(UInt(p.gainWidth.W))
+}
+
 
 object AudioParams {
   val hardware = AudioParams() // use all defaults
