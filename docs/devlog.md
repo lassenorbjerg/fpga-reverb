@@ -10,6 +10,18 @@ Iteration notes from 0.1.0 onward. Raw material for the report (see [report/repo
 | Device | FPGA  | The FPGA receiving the raw audio. It processes the audio and sends it back to the host through UART. |
 |        |       |                                                                                                      |
 
+# 0.4.3 - Synth
+
+First make it in audioCore.
+
+There was an error in ms to samples conversion. 
+
+Trying it with 500ms delay now.
+
+
+It works with the delay. But the gain switches seem to not be overridden in comb filter. This is fine ig.
+Ah. Because I did not override it at all.
+
 # 0.4.2 - Comb filter
 
 Adder

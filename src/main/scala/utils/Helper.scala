@@ -48,14 +48,14 @@ object SampleHelper {
   def msToSampleDelay(ms: Int)(implicit p: AudioParams): Int = {
     require(ms >= 0, "requires ms >= 0")
     // sampleRate: samples/s
-    // ms: s/1000
+    // ms: s*1000
     //
-    // sampleRate * ms * 1000 = sample delay
-    // samples/s * s/1000 * 1000 = samples
+    // sampleRate * ms / 1000 = sample delay
+    // samples/s * s*1000 / 1000 = samples
     if (ms == 0) {
       return 1
     }
-    return p.sampleRate * ms * 1000
+    return p.sampleRate * ms / 1000
   }
 
   /** https://stackoverflow.com/questions/72354549/how-to-set-the-gain-of-16-bit-pcm-samples-without-using-floating-point-math

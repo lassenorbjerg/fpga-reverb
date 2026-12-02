@@ -141,11 +141,19 @@ class CombFilter(K: Int, alpha: Option[Double] = None)(implicit
   val gainM = Module(new Gain(threshold = Some(params.maxSampleVal)))
   val adder = Module(new Adder)
 
-  AudioEffect.connect(switches, Seq(delay, gainM, adder))
-  val g = alphaGainInt(alpha)
-
-  if (params.centerGain) {g ^ params.gainMSB}
-  else {g}
+  AudioEffect.connect(switches, Seq(delay, adder))
+  if (alpha.isEmpty) {
+    gainM.switches <> switches
+  } else {
+    val g = alphaGainInt(alpha)
+    if (params.centerGain) {
+      gainM.switches.gain := (g ^ params.gainMSB).U
+    } else {
+      gainM.switches.gain := (g).U
+    }
+    gainM.switches.en := switches.en
+    gainM.switches.rest := switches.rest
+  }
 
   // We cannot use `chain` because it would overwrite the handshake for in
   // But essentially this is chaining Delay to

@@ -19,5 +19,6 @@ object Env {
   val BaudRate: Int = 921_600 // bits/s
   val sampleRate: Int = 44_100 // Hz
 
-  val msDelay: Int = 500
+  val msDelay: Int = 500  // 1s = 1000ms
+  val fileName: String = "comb"
 }
