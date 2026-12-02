@@ -88,7 +88,7 @@ abstract class StartDoneEffect()(implicit params: AudioParams)
     *   Assumed to be valid depending on start. Ignored if `en=0`
     */
   def oneCycleStartDoneHandshake(processedSample: SInt): Unit = {
-    val doneReg = RegNext(start, false.B)  // reset to 0 one cycle after start
+    val doneReg = RegNext(start, false.B) // reset to 0 one cycle after start
 
     when(start) {
       sampleOut := Mux(en, processedSample, sampleIn)
@@ -105,8 +105,7 @@ object AudioEffect {
     */
   def chain(
       src: DecoupledIO[SInt],
-      effects: Seq[AudioEffect],
-      en: Bool
+      effects: Seq[AudioEffect]
   ): DecoupledIO[SInt] =
     effects.foldLeft(src) { // start with raw src
       (

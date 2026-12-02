@@ -10,6 +10,18 @@ Iteration notes from 0.1.0 onward. Raw material for the report (see [report/repo
 | Device | FPGA  | The FPGA receiving the raw audio. It processes the audio and sends it back to the host through UART. |
 |        |       |                                                                                                      |
 
+# 0.5.1 - FPGA stutter
+
+Will connect the rest buttons to it. Should we be ballsy and connect it in series with the comb?
+
+I will set 3 en. 1 global. 1 for comb. 1 for stutter.
+
+Should it then be `stutter -> comb` or `comb -> stutter`?
+- do `stutter -> comb` since we can turn them off individually. this adds more value
+
+The rest(0) switch is for stutter
+The rest(1) switch is for comb
+
 # 0.5.0 - Stutter
 
 Almost did TDD. 
