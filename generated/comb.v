@@ -716,8 +716,7 @@ module Gain(
   input         out_ready, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 28:15]
   output        out_valid, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 28:15]
   output [15:0] out_bits, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 28:15]
-  input         switches_en, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 29:20]
-  input  [7:0]  switches_gain // @[\\src\\main\\scala\\audio\\AudioEffect.scala 29:20]
+  input         switches_en // @[\\src\\main\\scala\\audio\\AudioEffect.scala 29:20]
 );
 `ifdef RANDOMIZE_REG_INIT
   reg [31:0] _RAND_0;
@@ -735,7 +734,7 @@ module Gain(
   wire  _GEN_1 = doneReg ? 1'h0 : busy; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 73:20 75:10 54:21]
   wire  _GEN_2 = doneReg | _GEN_0; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 73:20 76:14]
   wire  _GEN_3 = start | _GEN_1; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 70:15 72:10]
-  wire [8:0] _gainedSample_prod_T = {1'b0,$signed(switches_gain)}; // @[\\src\\main\\scala\\utils\\Helper.scala 78:30]
+  wire [8:0] _gainedSample_prod_T = {1'b0,$signed(8'hc0)}; // @[\\src\\main\\scala\\utils\\Helper.scala 78:30]
   wire [24:0] gainedSample_prod = $signed(in_bits) * $signed(_gainedSample_prod_T); // @[\\src\\main\\scala\\utils\\Helper.scala 78:23]
   wire [17:0] gainedSample_scaled = gainedSample_prod[24:7]; // @[\\src\\main\\scala\\utils\\Helper.scala 79:23]
   wire [17:0] _gainedSample_T_2 = $signed(gainedSample_scaled) < -18'sh8000 ? $signed(-18'sh8000) : $signed(
@@ -1018,8 +1017,7 @@ module CombFilter(
   input         out_ready, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 28:15]
   output        out_valid, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 28:15]
   output [15:0] out_bits, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 28:15]
-  input         switches_en, // @[\\src\\main\\scala\\audio\\AudioEffect.scala 29:20]
-  input  [7:0]  switches_gain // @[\\src\\main\\scala\\audio\\AudioEffect.scala 29:20]
+  input         switches_en // @[\\src\\main\\scala\\audio\\AudioEffect.scala 29:20]
 );
   wire  delay_clock; // @[\\src\\main\\scala\\audio\\Effects.scala 139:21]
   wire  delay_reset; // @[\\src\\main\\scala\\audio\\Effects.scala 139:21]
@@ -1039,7 +1037,6 @@ module CombFilter(
   wire  gainM_out_valid; // @[\\src\\main\\scala\\audio\\Effects.scala 141:21]
   wire [15:0] gainM_out_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 141:21]
   wire  gainM_switches_en; // @[\\src\\main\\scala\\audio\\Effects.scala 141:21]
-  wire [7:0] gainM_switches_gain; // @[\\src\\main\\scala\\audio\\Effects.scala 141:21]
   wire  adder_clock; // @[\\src\\main\\scala\\audio\\Effects.scala 142:21]
   wire  adder_reset; // @[\\src\\main\\scala\\audio\\Effects.scala 142:21]
   wire  adder_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 142:21]
@@ -1072,8 +1069,7 @@ module CombFilter(
     .out_ready(gainM_out_ready),
     .out_valid(gainM_out_valid),
     .out_bits(gainM_out_bits),
-    .switches_en(gainM_switches_en),
-    .switches_gain(gainM_switches_gain)
+    .switches_en(gainM_switches_en)
   );
   Adder adder ( // @[\\src\\main\\scala\\audio\\Effects.scala 142:21]
     .clock(adder_clock),
@@ -1089,30 +1085,29 @@ module CombFilter(
     .sampleToAdd_valid(adder_sampleToAdd_valid),
     .sampleToAdd_bits(adder_sampleToAdd_bits)
   );
-  assign in_ready = delay_in_ready & adder_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 157:30]
-  assign out_valid = adder_out_valid; // @[\\src\\main\\scala\\audio\\Effects.scala 162:13]
-  assign out_bits = adder_out_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 162:13]
+  assign in_ready = delay_in_ready & adder_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 163:30]
+  assign out_valid = adder_out_valid; // @[\\src\\main\\scala\\audio\\Effects.scala 168:13]
+  assign out_bits = adder_out_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 168:13]
   assign delay_clock = clock;
   assign delay_reset = reset;
-  assign delay_in_valid = in_valid & adder_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 155:30]
-  assign delay_in_bits = in_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 153:17]
-  assign delay_out_ready = gainM_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 159:12]
+  assign delay_in_valid = in_valid & adder_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 161:30]
+  assign delay_in_bits = in_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 159:17]
+  assign delay_out_ready = gainM_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 165:12]
   assign delay_switches_en = switches_en; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 124:32]
   assign gainM_clock = clock;
   assign gainM_reset = reset;
-  assign gainM_in_valid = delay_out_valid; // @[\\src\\main\\scala\\audio\\Effects.scala 159:12]
-  assign gainM_in_bits = delay_out_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 159:12]
-  assign gainM_out_ready = adder_sampleToAdd_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 160:21]
-  assign gainM_switches_en = switches_en; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 124:32]
-  assign gainM_switches_gain = switches_gain; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 124:32]
+  assign gainM_in_valid = delay_out_valid; // @[\\src\\main\\scala\\audio\\Effects.scala 165:12]
+  assign gainM_in_bits = delay_out_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 165:12]
+  assign gainM_out_ready = adder_sampleToAdd_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 166:21]
+  assign gainM_switches_en = switches_en; // @[\\src\\main\\scala\\audio\\Effects.scala 152:21]
   assign adder_clock = clock;
   assign adder_reset = reset;
-  assign adder_in_valid = in_valid & delay_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 156:30]
-  assign adder_in_bits = in_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 154:17]
-  assign adder_out_ready = out_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 162:13]
+  assign adder_in_valid = in_valid & delay_in_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 162:30]
+  assign adder_in_bits = in_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 160:17]
+  assign adder_out_ready = out_ready; // @[\\src\\main\\scala\\audio\\Effects.scala 168:13]
   assign adder_switches_en = switches_en; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 124:32]
-  assign adder_sampleToAdd_valid = gainM_out_valid; // @[\\src\\main\\scala\\audio\\Effects.scala 160:21]
-  assign adder_sampleToAdd_bits = gainM_out_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 160:21]
+  assign adder_sampleToAdd_valid = gainM_out_valid; // @[\\src\\main\\scala\\audio\\Effects.scala 166:21]
+  assign adder_sampleToAdd_bits = gainM_out_bits; // @[\\src\\main\\scala\\audio\\Effects.scala 166:21]
 endmodule
 module AudioCore(
   input        clock,
@@ -1123,8 +1118,7 @@ module AudioCore(
   input        io_tx_ready, // @[\\src\\main\\scala\\top\\AudioCore.scala 15:14]
   output       io_tx_valid, // @[\\src\\main\\scala\\top\\AudioCore.scala 15:14]
   output [7:0] io_tx_bits, // @[\\src\\main\\scala\\top\\AudioCore.scala 15:14]
-  input        io_sw_en, // @[\\src\\main\\scala\\top\\AudioCore.scala 15:14]
-  input  [7:0] io_sw_gain // @[\\src\\main\\scala\\top\\AudioCore.scala 15:14]
+  input        io_sw_en // @[\\src\\main\\scala\\top\\AudioCore.scala 15:14]
 );
   wire  toSamples_clock; // @[\\src\\main\\scala\\top\\AudioCore.scala 22:25]
   wire  toSamples_reset; // @[\\src\\main\\scala\\top\\AudioCore.scala 22:25]
@@ -1159,7 +1153,6 @@ module AudioCore(
   wire  effect1_out_valid; // @[\\src\\main\\scala\\top\\AudioCore.scala 32:35]
   wire [15:0] effect1_out_bits; // @[\\src\\main\\scala\\top\\AudioCore.scala 32:35]
   wire  effect1_switches_en; // @[\\src\\main\\scala\\top\\AudioCore.scala 32:35]
-  wire [7:0] effect1_switches_gain; // @[\\src\\main\\scala\\top\\AudioCore.scala 32:35]
   BytesToSample toSamples ( // @[\\src\\main\\scala\\top\\AudioCore.scala 22:25]
     .clock(toSamples_clock),
     .reset(toSamples_reset),
@@ -1199,8 +1192,7 @@ module AudioCore(
     .out_ready(effect1_out_ready),
     .out_valid(effect1_out_valid),
     .out_bits(effect1_out_bits),
-    .switches_en(effect1_switches_en),
-    .switches_gain(effect1_switches_gain)
+    .switches_en(effect1_switches_en)
   );
   assign io_rx_ready = toSamples_in_q_io_enq_ready; // @[src/main/scala/chisel3/util/Decoupled.scala 385:17]
   assign io_tx_valid = toBytes_out_valid; // @[\\src\\main\\scala\\top\\AudioCore.scala 44:15]
@@ -1226,7 +1218,6 @@ module AudioCore(
   assign effect1_in_bits = toSamples_out_bits; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 116:19]
   assign effect1_out_ready = toBytes_in_ready; // @[\\src\\main\\scala\\top\\AudioCore.scala 43:14]
   assign effect1_switches_en = io_sw_en; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 124:32]
-  assign effect1_switches_gain = io_sw_gain; // @[\\src\\main\\scala\\audio\\AudioEffect.scala 124:32]
 endmodule
 module Queue_3(
   input        clock,
@@ -1350,13 +1341,11 @@ end // initial
 `endif // SYNTHESIS
 endmodule
 module Top(
-  input        clock,
-  input        reset,
-  input        io_rxd, // @[\\src\\main\\scala\\top\\Top.scala 14:14]
-  output       io_txd, // @[\\src\\main\\scala\\top\\Top.scala 14:14]
-  input        io_sw_en, // @[\\src\\main\\scala\\top\\Top.scala 14:14]
-  input  [6:0] io_sw_rest, // @[\\src\\main\\scala\\top\\Top.scala 14:14]
-  input  [7:0] io_sw_gain // @[\\src\\main\\scala\\top\\Top.scala 14:14]
+  input         clock,
+  input         reset,
+  input         io_rxd, // @[\\src\\main\\scala\\top\\Top.scala 14:14]
+  output        io_txd, // @[\\src\\main\\scala\\top\\Top.scala 14:14]
+  input  [15:0] io_sw // @[\\src\\main\\scala\\top\\Top.scala 14:14]
 );
   wire  rx_clock; // @[\\src\\main\\scala\\top\\Top.scala 20:18]
   wire  rx_reset; // @[\\src\\main\\scala\\top\\Top.scala 20:18]
@@ -1379,7 +1368,6 @@ module Top(
   wire  core_io_tx_valid; // @[\\src\\main\\scala\\top\\Top.scala 36:20]
   wire [7:0] core_io_tx_bits; // @[\\src\\main\\scala\\top\\Top.scala 36:20]
   wire  core_io_sw_en; // @[\\src\\main\\scala\\top\\Top.scala 36:20]
-  wire [7:0] core_io_sw_gain; // @[\\src\\main\\scala\\top\\Top.scala 36:20]
   wire  core_io_rx_q_clock; // @[src/main/scala/chisel3/util/Decoupled.scala 381:21]
   wire  core_io_rx_q_reset; // @[src/main/scala/chisel3/util/Decoupled.scala 381:21]
   wire  core_io_rx_q_io_enq_ready; // @[src/main/scala/chisel3/util/Decoupled.scala 381:21]
@@ -1413,8 +1401,7 @@ module Top(
     .io_tx_ready(core_io_tx_ready),
     .io_tx_valid(core_io_tx_valid),
     .io_tx_bits(core_io_tx_bits),
-    .io_sw_en(core_io_sw_en),
-    .io_sw_gain(core_io_sw_gain)
+    .io_sw_en(core_io_sw_en)
   );
   Queue_3 core_io_rx_q ( // @[src/main/scala/chisel3/util/Decoupled.scala 381:21]
     .clock(core_io_rx_q_clock),
@@ -1440,8 +1427,7 @@ module Top(
   assign core_io_rx_valid = core_io_rx_q_io_deq_valid; // @[\\src\\main\\scala\\top\\Top.scala 39:14]
   assign core_io_rx_bits = core_io_rx_q_io_deq_bits; // @[\\src\\main\\scala\\top\\Top.scala 39:14]
   assign core_io_tx_ready = tx_io_channel_ready; // @[\\src\\main\\scala\\top\\Top.scala 40:17]
-  assign core_io_sw_en = io_sw_en; // @[\\src\\main\\scala\\top\\Top.scala 37:14]
-  assign core_io_sw_gain = io_sw_gain; // @[\\src\\main\\scala\\top\\Top.scala 37:14]
+  assign core_io_sw_en = io_sw[15]; // @[\\src\\main\\scala\\top\\Top.scala 37:31]
   assign core_io_rx_q_clock = clock;
   assign core_io_rx_q_reset = reset;
   assign core_io_rx_q_io_enq_valid = rx_io_channel_valid; // @[src/main/scala/chisel3/util/Decoupled.scala 383:22]

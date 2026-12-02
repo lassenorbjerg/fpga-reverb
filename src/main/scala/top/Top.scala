@@ -14,7 +14,7 @@ class Top(audioParams: AudioParams) extends Module {
   val io = IO(new Bundle {
     val rxd = Input(Bool())
     val txd = Output(Bool())
-    val sw = Input(new Switches)
+    val sw = Input(UInt(p.amntSwitches.W))
   })
 
   val rx = Module(
@@ -34,7 +34,7 @@ class Top(audioParams: AudioParams) extends Module {
   io.txd := tx.io.txd
 
   val core = Module(new AudioCore(p = audioParams))
-  core.io.sw := io.sw
+  core.io.sw := io.sw.asTypeOf(new Switches)
 
   core.io.rx <> Queue(rx.io.channel, 64)
   tx.io.channel :<>= core.io.tx // consumer :<>= producer
