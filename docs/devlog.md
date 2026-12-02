@@ -10,6 +10,12 @@ Iteration notes from 0.1.0 onward. Raw material for the report (see [report/repo
 | Device | FPGA  | The FPGA receiving the raw audio. It processes the audio and sends it back to the host through UART. |
 |        |       |                                                                                                      |
 
+# 0.5.0 - Stutter
+
+Almost did TDD. 
+
+It seems to work.
+
 # 0.4.3 - Synth
 
 First make it in audioCore.
