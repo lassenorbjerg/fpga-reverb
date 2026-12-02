@@ -343,3 +343,45 @@ class CombFilterSpec extends AudioEffectSpec {
     }
   }
 }
+
+class StutterSpec extends AudioEffectSpec {
+  def refModel(xs: Seq[Int], K: Int): Seq[Int] = {
+    var cntr = K
+    var playing = true
+    xs.map { x =>
+      if (cntr == 0) {
+        playing = !playing
+        cntr = K
+      }
+      cntr = cntr - 1
+      if (playing) x else 0
+    }
+  }
+
+  "Stutter" should "cut playback every K samples" in {
+    val K = 3
+    val n = K * 4
+    val samples = PcmSineSample(
+      freqHz = 7,
+      numSamples = n,
+      amp = Some(100),
+      skipZeros = true
+    )
+    val expected = refModel(samples, K)
+    println(samples)
+    println(expected)
+    assert(
+      expected.count(_ == 0) == 6,
+      "expected should have 6 zeros"
+    )
+    testEffect(new Stutter, true) { dut =>
+      dut.K.poke(K.U)
+      // it should start by playing sound
+      enqDeqExpect(
+        samples.map(_.S),
+        expected.map(_.S),
+        dut
+      )
+    }
+  }
+}

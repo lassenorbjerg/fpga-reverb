@@ -31,7 +31,8 @@ case class AudioParams(
     val msDelay: Int = Env.msDelay,
     val enAlwaysHigh: Boolean = false,
     val centerGain: Boolean = false,
-    val amntSwitches: Int = Board.amntSwitches
+    val amntSwitches: Int = Board.amntSwitches,
+    val stutterWidth: Int = Env.stutterWidth
 ) {
   require(sampleWidth > 0, "Sample width must be positive")
   require(sampleWidth <= 24, "Sample width must not exceed 24 bits")
@@ -52,6 +53,7 @@ case class AudioParams(
 
   /** A fresh sample type. Call it, don't share one instance between ports. */
   def sample: SInt = SInt(sampleWidth.W)
+
 }
 
 class Switches(implicit p: AudioParams) extends Bundle {
