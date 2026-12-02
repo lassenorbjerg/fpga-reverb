@@ -59,7 +59,9 @@ case class AudioParams(
 class Switches(implicit p: AudioParams) extends Bundle {
   // The first field declared ends up on the MSBs
   val en = Input(UInt(1.W))
-  val rest = Input(UInt((p.amntSwitches - (p.gainWidth + 1)).W))
+  val stutter = Input(Bool())
+  val comb = Input(Bool())
+  val rest = Input(UInt((p.amntSwitches - (p.gainWidth + 1) - 2).W))
   val gain = Input(UInt(p.gainWidth.W))
 }
 
