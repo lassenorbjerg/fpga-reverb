@@ -168,7 +168,6 @@ class GainSpec extends AudioEffectSpec {
       var sendSamples: ArrayBuffer[Int] = ArrayBuffer()
 
       for (i <- Range(0, gainDefaultZero.maxGain - 1)) {
-        println(i)
         sample = samples(i % samples.length)
         sendSamples += sample
         dut.switches.gain.poke(i.U)

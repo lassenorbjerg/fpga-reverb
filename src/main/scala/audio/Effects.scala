@@ -43,7 +43,7 @@ class Saturate(threshold: Option[Int] = None)(implicit params: AudioParams)
 }
 
 /** Will consume inputs until FIFO has been filled up. When it is full `out`
-  * will become valid.
+  * will become valid. Before it is full, it returns 0s.
   *
   * @param delaySamples:
   *   How many samples to delay by
@@ -52,8 +52,22 @@ class Saturate(threshold: Option[Int] = None)(implicit params: AudioParams)
 class Delay(delaySamples: Int)(implicit params: AudioParams)
     extends AudioEffect() {
   val mem = Module(new MemFifo(params.sample, delaySamples))
+
+  val initCnt = RegInit(0.U(log2Ceil(delaySamples + 1).W))
+  val filling = initCnt < delaySamples.U  // we are note filled
+
   mem.io.enq <> in
-  out <> mem.io.deq
+  when(filling) {  // wrap `out` such that we return 0s when not filled
+    out.valid := true.B
+    out.bits := 0.S
+    when(out.fire) {
+      initCnt := initCnt + 1.U
+    }
+  }.otherwise {
+    out.valid := mem.io.deq.valid
+    out.bits := Mux(en, mem.io.deq.bits, in.bits)
+  }
+  mem.io.deq.ready := !filling && out.ready
 }
 
 class Gain(threshold: Option[Int])(implicit params: AudioParams)
@@ -81,14 +95,14 @@ class Adder(implicit params: AudioParams) extends AudioEffect {
   val toAdd = Mux(en, sampleToAdd.bits, 0.S)
   val added = in.bits + toAdd
 
-  when(in.fire && sampleToAdd.fire && !outValid) {
+  when(in.fire && sampleToAdd.fire) {
     outValid := true.B
     outReg := added
-  }.otherwise {
+  }.elsewhen(out.fire) {
     outValid := false.B
   }
-  in.ready := !outValid
-  sampleToAdd.ready := !outValid
+  in.ready := !outValid && sampleToAdd.valid
+  sampleToAdd.ready := !outValid && in.valid
   out.valid := outValid
   out.bits := outReg
 }
@@ -118,16 +132,23 @@ class CombFilter(K: Int, alpha: Option[Double] = None)(implicit
   val delay = Module(new Delay(K))
 
   val gainM = Module(new Gain(threshold = Some(params.maxGain)))
-  val delayChain = AudioEffect.chain(in, Seq(delay, gainM), en = en)
   val adder = Module(new Adder)
   
-  AudioEffect.connect(switches,Seq(delay,gainM,adder))
 
+  AudioEffect.connect(switches,Seq(delay,gainM,adder))
   gainM.switches.gain := alphaGainInt(alpha).U
 
+  // We cannot use `chain` because it would overwrite the handshake for in
+  // But essentially this is chaining Delay to 
+  // Ideally this would be plug and play in adder
+  delay.in.bits := in.bits
+  adder.in.bits := in.bits
+  delay.in.valid := in.valid && adder.in.ready
+  adder.in.valid := in.valid && delay.in.ready
+  in.ready := delay.in.ready && adder.in.ready  // both modules need to be ready
 
-  adder.in <> in
-  adder.sampleToAdd <> delayChain
+  gainM.in <> delay.out
+  adder.sampleToAdd <> gainM.out
 
   adder.out <> out
 }
