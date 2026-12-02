@@ -7,9 +7,11 @@ import firrtl.AnnotationSeq
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import top.AudioCore
+import utils.SampleHelper.alphaGainInt
+
+import scala.collection.mutable.ArrayBuffer
 
 import AudioTestingUtils._
-import scala.collection.mutable.ArrayBuffer
 
 trait AudioEffectSpec extends AnyFlatSpec with ChiselScalatestTester {
   implicit val p: AudioParams = AudioParams.test
@@ -150,10 +152,9 @@ class GainSpec extends AudioEffectSpec {
   }
 
   it should "keep sample at mid gain" in {
-    testEffect(new Gain(None)(gainDefaultZero.copy(centerGain=true))) { dut =>
+    testEffect(new Gain(None)(gainDefaultZero.copy(centerGain = true))) { dut =>
       dut.switches.gain.poke(0.U)
-      val give = Range(-2,2)
-      enqDeqExpect(give.map(_.S), give.map(_.S), dut)
+      enqDeqExpect(samples.map(_.S), samples.map(_.S), dut)
     }
   }
   it should "max sample at max gain" in {
@@ -166,7 +167,7 @@ class GainSpec extends AudioEffectSpec {
       var wrong = 0
       var sendSamples: ArrayBuffer[Int] = ArrayBuffer()
 
-      for (i <- Range(0, gainDefaultZero.maxGain-1)) {
+      for (i <- Range(0, gainDefaultZero.maxGain - 1)) {
         println(i)
         sample = samples(i % samples.length)
         sendSamples += sample
@@ -248,6 +249,88 @@ class AdderSpec extends AudioEffectSpec {
       dut.out.expectDequeue(p.minSampleVal.S)
       enqInAndAdd(dut, -1.S, p.minSampleVal.S)
       dut.out.expectDequeue(p.maxSampleVal.S)
+    }
+  }
+  it should "Stall when both inputs are not valid" in {
+    testEffect(new Adder, true) { dut =>
+      dut.sampleToAdd.initSource().setSourceClock(dut.clock)
+
+      val sampleToAdd = 20
+      val sample = 10
+
+      dut.sampleToAdd.valid.poke(0.B)
+      dut.sampleToAdd.bits.poke(sampleToAdd.S)
+      dut.in.valid.poke(0.B)
+      dut.in.bits.poke(sample.S)
+      dut.out.ready.poke(1.B)
+
+      dut.out.valid.expect(0.B)
+      dut.clock.step()
+      dut.out.valid.expect(0.B)
+
+      dut.in.valid.poke(1.B)
+      for (i <- Range(0,20)) { dut.clock.step(); dut.out.valid.expect(0.B) }
+
+      dut.sampleToAdd.valid.poke(1.B)
+      dut.clock.step()
+      dut.out.valid.expect(1.B)
+      dut.out.bits.expect((sampleToAdd + sample).S)
+
+    }
+  }
+}
+
+class CombFilterSpec extends AudioEffectSpec {
+  val n = 16
+  val samples = PcmSineSample(freqHz = 7, numSamples = n, amp = Some(100))
+
+  def helperChecker(currentSample: Int, prevSample: Int)(implicit
+      p: AudioParams
+  ): BigInt = {
+    currentSample + prevSample
+  }
+
+  /** @param checker:
+    *   (Int, Int) => BigInt // the reference calculation
+    *   (currentSample,prevSample). e.g previousSample+currentSample
+    */
+  def helper(dut: CombFilter, checker: (Int, Int) => BigInt): Unit = {
+    var sampleIdx = 0
+    var prevSample = 0
+    var currentSample = samples(sampleIdx)
+    var recv = BigInt(0)
+    var wrong = 0
+    samples.foreach({ sample =>
+      dut.in.enqueue(currentSample.S)
+      sampleIdx += 1
+      recv = dequeue(dut)
+      if (recv != checker(currentSample, prevSample)) { wrong += 1 }
+      prevSample = samples(sampleIdx - 1)
+      currentSample = samples(sampleIdx)
+    })
+    assert(wrong == 0)
+  }
+
+  "alphaGainInt" should "Setting alpha to 0.5 should give a centered gain." in {
+    alphaGainInt(Some(0.5)) == p.centeredGain
+  }
+  "Comb Filter" should "add K=1 delayed sample unaltered to current" in {
+    testEffect(new CombFilter(K = 1, alpha = Some(0.5)), true) { dut =>
+      helper(dut, helperChecker)
+    }
+  }
+  "Comb Filter" should "sanity check" in {
+    testEffect(new CombFilter(K = 1, alpha = Some(0.5)), true) { dut =>
+      dut.in.valid.poke(1.B)
+      dut.out.ready.poke(0.B)
+      dut.in.bits.poke(10.S)
+      while (!dut.in.ready.peekBoolean()) { dut.clock.step() }
+      dut.in.valid.poke(0.B)
+      dut.out.ready.poke(1.B)
+      while (!dut.out.valid.peekBoolean()) { dut.clock.step() }
+      dut.out.ready.poke(0.B)
+      dut.out.bits.expect(10.S)
+
     }
   }
 }

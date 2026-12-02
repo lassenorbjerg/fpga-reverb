@@ -3,6 +3,7 @@ package audio
 import chisel.lib.fifo._
 import chisel3._
 import chisel3.util._
+import utils.SampleHelper.alphaGainInt
 import utils.SampleHelper.gainer
 import utils.SampleHelper.saturate
 import utils._
@@ -103,17 +104,27 @@ class Adder(implicit params: AudioParams) extends AudioEffect {
   * ```
   *
   * @param K:
-  *   How many sample to delay by // * @param alpha: Signed Scaling factor.
-  *   Delayed sample is multiplied by this.
+  *   How many sample to delay by
+  * @param alpha:
+  *   Scaling factor 0-1. 1 is setting gain to max. 0 is muting. 0.5 should
+  *   return sample Delayed sample is multiplied by this (fixed point).
   * @param params
   */
-class CombFilter(K: Int, alpha: Option[Int])(implicit params: AudioParams)
-    extends AudioEffect {
+class CombFilter(K: Int, alpha: Option[Double] = None)(implicit
+    params: AudioParams
+) extends AudioEffect {
+
+
   val delay = Module(new Delay(K))
-  // TODO: Add proper alpha fraction. Right now we just send switch gain
+
   val gainM = Module(new Gain(threshold = Some(params.maxGain)))
   val delayChain = AudioEffect.chain(in, Seq(delay, gainM), en = en)
   val adder = Module(new Adder)
+  
+  AudioEffect.connect(switches,Seq(delay,gainM,adder))
+
+  gainM.switches.gain := alphaGainInt(alpha).U
+
 
   adder.in <> in
   adder.sampleToAdd <> delayChain

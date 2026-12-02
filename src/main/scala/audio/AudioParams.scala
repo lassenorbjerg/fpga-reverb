@@ -45,6 +45,10 @@ case class AudioParams(
   val minSampleVal: Int = -1 << (sampleWidth - 1) // -2^(w-1)
   val maxAmp: Int = maxSampleVal * 3 / 4 // We do not want to break our ears o_O
   val maxGain: Int = ((1 << (gainWidth)) - 1) // It is NOT signed.
+  /**
+    * The gain value to have samples pass through gain unaltered. Does not depend on centerGain
+    */
+  val centeredGain: BigInt = maxGain ^ (BigInt(1) << (gainWidth-1))
 
   /** A fresh sample type. Call it, don't share one instance between ports. */
   def sample: SInt = SInt(sampleWidth.W)

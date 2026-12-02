@@ -65,23 +65,31 @@ object SampleHelper {
     *   3. Bitshift the product to the right by 15 bits.
     *
     * AI adapted it to hw
-    * 
-    * THis was my attempt:
-    * val volume = Wire(SInt((p.sampleWidth * 2).W))
-    * val upSamp = Wire(SInt((p.sampleWidth * 2).W))
-    * volume := gain.zext
-    * upSamp := sample
-    * (volume * upSamp) >> (p.sampleWidth - 1)
-    * 
+    *
+    * THis was my attempt: val volume = Wire(SInt((p.sampleWidth * 2).W)) val
+    * upSamp = Wire(SInt((p.sampleWidth * 2).W)) volume := gain.zext upSamp :=
+    * sample (volume * upSamp) >> (p.sampleWidth - 1)
+    *
     * @param sample
     * @param gain
     * @return
     */
   def gainer(sample: SInt, gain: UInt)(implicit p: AudioParams): SInt = {
-    val prod   = sample * gain.zext                       // sw + gw + 1 bits
-    val scaled = prod >> (p.gainWidth - 1)                // unity = 1 << (gw-1)
-    val maxV   = ((1 << (p.sampleWidth - 1)) - 1).S
-    val minV   = (-(1 << (p.sampleWidth - 1))).S
-    Mux(scaled > maxV, maxV, Mux(scaled < minV, minV, scaled))(p.sampleWidth - 1, 0).asSInt
+    val prod = sample * gain.zext // sw + gw + 1 bits
+    val scaled = prod >> (p.gainWidth - 1) // unity = 1 << (gw-1)
+    val maxV = ((1 << (p.sampleWidth - 1)) - 1).S
+    val minV = (-(1 << (p.sampleWidth - 1))).S
+    Mux(scaled > maxV, maxV, Mux(scaled < minV, minV, scaled))(
+      p.sampleWidth - 1,
+      0
+    ).asSInt
+  }
+
+  def alphaGainInt(alpha: Option[Double])(implicit p: AudioParams): Int = {
+    val alphaFloat: Double = alpha.getOrElse(1.0)
+    require(alphaFloat <= 1.0, "alpha must be <= 1")
+    require(alphaFloat >= 0.0, "alpha must be >= 0")
+    val alphaInt: Int = math.ceil(alphaFloat * p.maxGain.toFloat).toInt
+    alphaInt
   }
 }

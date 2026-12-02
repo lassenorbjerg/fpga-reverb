@@ -30,9 +30,9 @@ abstract class AudioEffect()(implicit params: AudioParams) extends Module {
 
   val en = switches.en.asBool
   val gainIn = Wire(UInt(params.gainWidth.W))
-  gainIn := {  // flip MSB to center gain switches
-    if (params.centerGain) {switches.gain ^ (BigInt(1) << (params.gainWidth-1)).U}
-    else {switches.gain}
+  gainIn := { // flip MSB to center gain switches
+    if (params.centerGain) { params.centeredGain.U }
+    else { switches.gain }
   }
 }
 

@@ -37,6 +37,15 @@ Idk how to test it properly.
 
 I don't have time to learn about this in depth. 
 
+in becomes valid. then nothing happens
+- adder.out valid never gets set
+  - depends on
+    - in.fire
+      - gets deasserted early because ready always high
+    - sampletoadd.fire
+      - 
+    - !outvalid
+
 # 0.4.1 - Adder (FIR)
 
 This is OOP after all. So we might as well make individual components.
