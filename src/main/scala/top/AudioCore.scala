@@ -30,7 +30,7 @@ class AudioCore(p: AudioParams = AudioParams.hardware) extends Module {
   /** Have the delayed be louder than the main sample
     */
   val effect1: CombFilter = Module(
-    new CombFilter(K = delaySamples, alpha = Some(0.75))
+    new CombFilter(K = delaySamples)
   )
 
   val effects: Seq[AudioEffect] = Seq(

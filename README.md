@@ -28,7 +28,7 @@ The baud rate used is `921600` and sample rate of `44.1kHz`.
 ## Status
 | Feature                    | Branch/tag | Verilog           | XDC                 | Works                                                                                   |
 | -------------------------- | ---------- | ----------------- | ------------------- | --------------------------------------------------------------------------------------- |
-| Comb filter on FPGA        | 0.4.3      | comb.v            | comb.xdc            |                                                                                         |
+| Comb filter on FPGA        | 0.4.3      | comb.v            | comb.xdc            | Works on FPGA. Uses switches for gain.                                                  |
 | Comb filter                | 0.4.2      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
 | Adder (FIR)                | 0.4.1      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
 | Gain                       | 0.4.0      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
