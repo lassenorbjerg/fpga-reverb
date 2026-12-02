@@ -42,7 +42,7 @@ case class AudioParams(
   val bytesPerSample: Int = sampleWidth / 8
 
   val maxSampleVal: Int = (1 << (sampleWidth - 1)) - 1 // 2^(w-1) - 1
-  val minSampleVal: Int = -1 << (sampleWidth - 1) // -2^(w-1)
+  val minSampleVal: BigInt = -(maxSampleVal + 1) // -2^(w-1)
   val maxAmp: Int = maxSampleVal * 3 / 4 // We do not want to break our ears o_O
   val maxGain: Int = ((1 << (gainWidth)) - 1) // It is NOT signed.
   /** The gain value to have samples pass through gain unaltered. Does not

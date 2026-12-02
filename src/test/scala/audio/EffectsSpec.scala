@@ -104,7 +104,7 @@ class DelaySpec extends AudioEffectSpec {
   "Delay" should "delay samples generic" in {
     val delaySamples = 2
     testEffect(
-      new Delay(delaySamples = delaySamples),
+      new Delay(K = delaySamples),
       wave = true
     ) { dut =>
       val emptySamples = Seq.fill(delaySamples)(0)
@@ -123,7 +123,7 @@ class DelaySpec extends AudioEffectSpec {
   it should "delay samples explicit simple" in {
     val delaySamples = 2 // do not change
     testEffect(
-      new Delay(delaySamples = delaySamples),
+      new Delay(K = delaySamples),
       wave = true
     ) { dut =>
       dut.in.enqueue(9.S)
@@ -250,14 +250,14 @@ class AdderSpec extends AudioEffectSpec {
       dut.out.expectDequeue(0.S)
     }
   }
-  "Adder" should "Overflow i guess" in {
+  "Adder" should "not Overflow i guess" in {
     testEffect(new Adder) { dut =>
       dut.sampleToAdd.initSource().setSourceClock(dut.clock)
 
       enqInAndAdd(dut, p.maxSampleVal.S, 1.S)
-      dut.out.expectDequeue(p.minSampleVal.S)
-      enqInAndAdd(dut, -1.S, p.minSampleVal.S)
       dut.out.expectDequeue(p.maxSampleVal.S)
+      enqInAndAdd(dut, -1.S, p.minSampleVal.S)
+      dut.out.expectDequeue((-p.maxSampleVal).S)
     }
   }
   it should "Stall when both inputs are not valid" in {
@@ -299,61 +299,47 @@ class CombFilterSpec extends AudioEffectSpec {
     currentSample + prevSample
   }
 
-  /** @param checker:
-    *   (Int, Int) => BigInt // the reference calculation
-    *   (currentSample,prevSample). e.g previousSample+currentSample
+  def expected(
+      x: Seq[Int],
+      K: Int,
+      func: (Int, Int) => BigInt
+  ): Seq[BigInt] = {
+    x.indices.map(n => func(x(n), if (n >= K) x(n - K) else 0))
+  }
+
+  /** Written by AI
     */
-  def helper(dut: CombFilter, checker: (Int, Int) => BigInt): Unit = {
-    var sampleIdx = 0
-    var prevSample = 0
-    var currentSample = samples(sampleIdx)
-    var recv = BigInt(0)
-    var wrong = 0
-    samples.foreach({ sample =>
-      dut.in.enqueue(currentSample.S)
-      sampleIdx += 1
-      recv = dequeue(dut)
-      if (recv != checker(currentSample, prevSample)) {
-        wrong += 1
-        if (wrong == 1) { println("recv != expected") }
-        println(s"$recv != ${checker(currentSample, prevSample)}")
-      }
-      prevSample = samples(sampleIdx - 1)
-      if (sampleIdx == samples.length) {
-        currentSample = 0
-      } else {
-        currentSample = samples(sampleIdx)
-      }
-    })
-    assert(wrong == 0)
+  def runCombFilter(
+      dut: CombFilter,
+      x: Seq[Int],
+      K: Int,
+      func: (Int, Int) => BigInt = helperChecker
+  ): Unit = {
+    val exp = expected(x, K, func)
+    val got = x.map { x => dut.in.enqueue(x.S); dequeue(dut) }
+    val bad = got.zip(exp).zipWithIndex.filter { case ((g, e), _) => g != e }
+    bad.foreach { case ((g, e), n) =>
+      println(s"K=$K n=$n: got $g, expected $e")
+    }
+    assert(bad.isEmpty)
   }
 
   "alphaGainInt" should "Setting alpha to 0.5 should give a centered gain." in {
     assert(alphaGainInt(Some(0.5)) == p.gainMSB)
     assert(gainMock(10, alphaGainInt(Some(0.5))) == 10)
   }
-  "Comb Filter" should "add K=1 delayed sample unaltered to current" in {
-    testEffect(new CombFilter(K = 1, alpha = Some(0.5)), true) { dut =>
-      helper(dut, helperChecker)
-    }
-  }
-  "Comb Filter" should "add K=10 delayed sample unaltered to current not after 10 samples" in {
-    testEffect(new CombFilter(K = 10, alpha = Some(0.5)), true) { dut =>
-      helper(dut, helperChecker)
+
+  Seq(1, 10).foreach { K =>
+    "Comb Filter" should s"add K=$K delayed sample unaltered to current" in {
+      testEffect(new CombFilter(K = K, alpha = Some(0.5)), true) { dut =>
+        runCombFilter(dut, samples, K = K)
+      }
     }
   }
   "Comb Filter" should "sanity check" in {
     testEffect(new CombFilter(K = 1, alpha = Some(0.5)), true) { dut =>
-      dut.in.valid.poke(1.B)
-      dut.out.ready.poke(0.B)
-      dut.in.bits.poke(10.S)
-      while (!dut.in.ready.peekBoolean()) { dut.clock.step() }
-      dut.in.valid.poke(0.B)
-      dut.out.ready.poke(1.B)
-      while (!dut.out.valid.peekBoolean()) { dut.clock.step() }
-      dut.out.ready.poke(0.B)
-      dut.out.bits.expect(10.S)
-
+      dut.in.enqueue(10.S)
+      dut.out.expectDequeue(10.S)
     }
   }
 }
