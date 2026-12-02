@@ -59,7 +59,7 @@ class Delay(delaySamples: Int)(implicit params: AudioParams)
   mem.io.enq <> in
   when(filling) {  // wrap `out` such that we return 0s when not filled
     out.valid := true.B
-    out.bits := 0.S
+    out.bits := Mux(en, 0.S, in.bits)
     when(out.fire) {
       initCnt := initCnt + 1.U
     }

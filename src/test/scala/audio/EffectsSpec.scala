@@ -101,19 +101,20 @@ class SaturateSpec extends AudioEffectSpec {
 }
 
 class DelaySpec extends AudioEffectSpec {
-  it should "delay samples generic" in {
+  "Delay" should "delay samples generic" in {
     val delaySamples = 2
     testEffect(
       new Delay(delaySamples = delaySamples),
       wave = true
     ) { dut =>
+      val emptySamples = Seq.fill(delaySamples)(0)
       val samples =
         Seq(9, 8, 7, 6, 5, 4, 3, 2, 1) // we want to send these samples
-      val samplesSInt = samples.map(
+      val samplesSInt = (samples ++ emptySamples).map(
         _.S
       ) // we want to empty the delay line so we add extra empty samples
       val expected =
-        samples // we expect the delay line to be emptied in the start
+        emptySamples ++ samples // we expect the delay line to be emptied in the start
       val expectedSInt = expected.map(_.S)
 
       enqDeqExpect(samplesSInt, expectedSInt, dut)
@@ -126,13 +127,21 @@ class DelaySpec extends AudioEffectSpec {
       wave = true
     ) { dut =>
       dut.in.enqueue(9.S)
+      dut.out.expectDequeue(0.S)
       dut.in.enqueue(8.S)
+      dut.out.expectDequeue(0.S)
       dut.in.enqueue(7.S)
       dut.out.expectDequeue(9.S)
       dut.in.enqueue(6.S)
       dut.out.expectDequeue(8.S)
       dut.in.enqueue(5.S)
-      dut.out.expectDequeueSeq(Seq(7, 6, 5).map(_.S))
+      dut.out.expectDequeue(7.S)
+      dut.in.enqueue(0.S)
+      dut.out.expectDequeue(6.S)
+      dut.in.enqueue(0.S)
+      dut.out.expectDequeue(5.S)
+      dut.in.enqueue(0.S)
+      dut.out.expectDequeue(0.S)
     }
   }
 }
@@ -152,9 +161,10 @@ class GainSpec extends AudioEffectSpec {
   }
 
   it should "keep sample at mid gain" in {
-    testEffect(new Gain(None)(gainDefaultZero.copy(centerGain = true))) { dut =>
-      dut.switches.gain.poke(0.U)
-      enqDeqExpect(samples.map(_.S), samples.map(_.S), dut)
+    testEffect(new Gain(None)(gainDefaultZero.copy(centerGain = true)), true) {
+      dut =>
+        dut.switches.gain.poke(0.U)
+        enqDeqExpect(samples.map(_.S), samples.map(_.S), dut)
     }
   }
   it should "max sample at max gain" in {
@@ -268,7 +278,7 @@ class AdderSpec extends AudioEffectSpec {
       dut.out.valid.expect(0.B)
 
       dut.in.valid.poke(1.B)
-      for (i <- Range(0,20)) { dut.clock.step(); dut.out.valid.expect(0.B) }
+      for (i <- Range(0, 20)) { dut.clock.step(); dut.out.valid.expect(0.B) }
 
       dut.sampleToAdd.valid.poke(1.B)
       dut.clock.step()
@@ -303,18 +313,32 @@ class CombFilterSpec extends AudioEffectSpec {
       dut.in.enqueue(currentSample.S)
       sampleIdx += 1
       recv = dequeue(dut)
-      if (recv != checker(currentSample, prevSample)) { wrong += 1 }
+      if (recv != checker(currentSample, prevSample)) {
+        wrong += 1
+        if (wrong == 1) { println("recv != expected") }
+        println(s"$recv != ${checker(currentSample, prevSample)}")
+      }
       prevSample = samples(sampleIdx - 1)
-      currentSample = samples(sampleIdx)
+      if (sampleIdx == samples.length) {
+        currentSample = 0
+      } else {
+        currentSample = samples(sampleIdx)
+      }
     })
     assert(wrong == 0)
   }
 
   "alphaGainInt" should "Setting alpha to 0.5 should give a centered gain." in {
-    alphaGainInt(Some(0.5)) == p.centeredGain
+    assert(alphaGainInt(Some(0.5)) == p.gainMSB)
+    assert(gainMock(10, alphaGainInt(Some(0.5))) == 10)
   }
   "Comb Filter" should "add K=1 delayed sample unaltered to current" in {
     testEffect(new CombFilter(K = 1, alpha = Some(0.5)), true) { dut =>
+      helper(dut, helperChecker)
+    }
+  }
+  "Comb Filter" should "add K=10 delayed sample unaltered to current not after 10 samples" in {
+    testEffect(new CombFilter(K = 10, alpha = Some(0.5)), true) { dut =>
       helper(dut, helperChecker)
     }
   }

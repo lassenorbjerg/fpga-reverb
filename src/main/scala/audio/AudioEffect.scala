@@ -3,9 +3,9 @@ package audio
 import chisel3._
 import chisel3.util._
 import chiseltest.formal.past
-import utils._
 import utils.SampleHelper.saturate
 import utils.SampleHelper.saturateUInt
+import utils._
 
 /** Contract for audio effects: stream of samples in. Stream of samples out.
   * ready/valid on both sides. One input sample gives exactly one output sample.
@@ -31,7 +31,7 @@ abstract class AudioEffect()(implicit params: AudioParams) extends Module {
   val en = switches.en.asBool
   val gainIn = Wire(UInt(params.gainWidth.W))
   gainIn := { // flip MSB to center gain switches
-    if (params.centerGain) { params.centeredGain.U }
+    if (params.centerGain) { switches.gain ^ params.gainMSB.U }
     else { switches.gain }
   }
 }
@@ -87,13 +87,10 @@ abstract class StartDoneEffect()(implicit params: AudioParams)
     *   Assumed to be valid depending on start. Ignored if `en=0`
     */
   def oneCycleStartDoneHandshake(processedSample: SInt): Unit = {
-    val doneReg = RegNext(RegInit(false.B))
+    val doneReg = RegNext(start, false.B)  // reset to 0 one cycle after start
 
     when(start) {
-      doneReg := 1.B
-      sampleOut := Mux(switches.en.asBool, processedSample, sampleIn)
-    }.otherwise {
-      doneReg := 0.B
+      sampleOut := Mux(en, processedSample, sampleIn)
     }
     done := doneReg
   }
