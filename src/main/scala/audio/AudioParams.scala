@@ -19,6 +19,8 @@ import utils._
   * @param msDelay
   * @param enAlwaysHigh:
   *   Makes AudioCore always send a high `en` signal. Useful for testing
+  * @param defaultGain:
+  *   What to add to the gain
   */
 case class AudioParams(
     val sampleWidth: Int = Env.sampleWidth,
@@ -27,7 +29,9 @@ case class AudioParams(
     val baudRate: Int = Env.BaudRate,
     val clockFreq: Int = Board.clockFreq,
     val msDelay: Int = Env.msDelay,
-    val enAlwaysHigh: Boolean = false
+    val enAlwaysHigh: Boolean = false,
+    val centerGain: Boolean = false,
+    val amntSwitches: Int = Board.amntSwitches
 ) {
   require(sampleWidth > 0, "Sample width must be positive")
   require(sampleWidth <= 24, "Sample width must not exceed 24 bits")
@@ -38,12 +42,23 @@ case class AudioParams(
   val bytesPerSample: Int = sampleWidth / 8
 
   val maxSampleVal: Int = (1 << (sampleWidth - 1)) - 1 // 2^(w-1) - 1
-  val minSampleVal: Int = -1 << (sampleWidth - 1) // -2^(w-1)
+  val minSampleVal: BigInt = -(maxSampleVal + 1) // -2^(w-1)
   val maxAmp: Int = maxSampleVal * 3 / 4 // We do not want to break our ears o_O
-  val maxGain: Int = ((1 << (gainWidth - 1)) - 1) // It is signed.
+  val maxGain: Int = ((1 << (gainWidth)) - 1) // It is NOT signed.
+  /** The gain value to have samples pass through gain unaltered. Does not
+    * depend on centerGain
+    */
+  val gainMSB: BigInt = (BigInt(1) << (gainWidth - 1))
 
   /** A fresh sample type. Call it, don't share one instance between ports. */
   def sample: SInt = SInt(sampleWidth.W)
+}
+
+class Switches(implicit p: AudioParams) extends Bundle {
+  // The first field declared ends up on the MSBs
+  val en = Input(UInt(1.W))
+  val rest = Input(UInt((p.amntSwitches - (p.gainWidth + 1)).W))
+  val gain = Input(UInt(p.gainWidth.W))
 }
 
 object AudioParams {
@@ -55,6 +70,7 @@ object AudioParams {
     baudRate = 256,
     clockFreq = 512,
     msDelay = 0,
-    enAlwaysHigh = true
+    enAlwaysHigh = true,
+    centerGain = true
   )
 }

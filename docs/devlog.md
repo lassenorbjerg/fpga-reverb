@@ -10,6 +10,42 @@ Iteration notes from 0.1.0 onward. Raw material for the report (see [report/repo
 | Device | FPGA  | The FPGA receiving the raw audio. It processes the audio and sends it back to the host through UART. |
 |        |       |                                                                                                      |
 
+# 0.4.2 - Comb filter
+
+Adder
+- Effect chain
+  - Delay by K samples
+  - Gain
+- Src sample
+
+I need to add a way to give a fractional alpha
+- Might not need a big focus
+  - We just half it for now
+
+I guess gain negative does not do anything
+- it needs to divide
+
+https://stackoverflow.com/questions/72354549/how-to-set-the-gain-of-16-bit-pcm-samples-without-using-floating-point-math
+Found this way to gain
+```
+G = gain << (2*samplewid-gain.w)
+S =Sample << samplewid
+G*S >> (samplewid-1)
+```
+
+Idk how to test it properly.
+
+I don't have time to learn about this in depth. 
+
+in becomes valid. then nothing happens
+- adder.out valid never gets set
+  - depends on
+    - in.fire
+      - gets deasserted early because ready always high
+    - sampletoadd.fire
+      - 
+    - !outvalid
+
 # 0.4.1 - Adder (FIR)
 
 This is OOP after all. So we might as well make individual components.

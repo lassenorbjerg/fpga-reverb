@@ -3,6 +3,8 @@ package audio
 import chisel3._
 import chisel3.util._
 import chiseltest.formal.past
+import utils.SampleHelper.saturate
+import utils.SampleHelper.saturateUInt
 import utils._
 
 /** Contract for audio effects: stream of samples in. Stream of samples out.
@@ -16,20 +18,27 @@ import utils._
   *   - out.valid may depend on in.valid, never on out.ready.
   *   - Stall with ready instead of dropping samples.
   * Contract:
-  *   - switches.en must send the sample unaltered to sampleOut
+  *   - switches.en=0 must send the sample unaltered to sampleOut
   *   - in and out handshakes must be respected
-  * Notes: `StartDoneEffect` extends `AudioEffect`. It implements a Start/Done handshake
+  * Notes: `StartDoneEffect` extends `AudioEffect`. It implements a Start/Done
+  * handshake
   */
 abstract class AudioEffect()(implicit params: AudioParams) extends Module {
-  implicit val p: AudioParams = params
   val in = IO(Flipped(Decoupled(params.sample)))
   val out = IO(Decoupled(params.sample))
   val switches = IO(Input(new Switches))
 
+  val en = Wire(Bool())
+  en := switches.en.asBool
+  val gainIn = Wire(UInt(params.gainWidth.W))
+  gainIn := { // flip MSB to center gain switches
+    if (params.centerGain) { switches.gain ^ params.gainMSB.U }
+    else { switches.gain }
+  }
 }
 
 /** Read AudioEffect docs for additional info.
-  * 
+  *
   * Contract:
   *   - Begin processing the sample when `start` pulses
   *   - Pulse `done` high when processing is done
@@ -73,17 +82,16 @@ abstract class StartDoneEffect()(implicit params: AudioParams)
   /** Macro for generating a start/done handshake. Whenever start is high done
     * gets set high in next cycle.
     *
+    * Handles `en` logic.
+    *
     * @param processedSample:
-    *   Assumed to be valid depending on start
+    *   Assumed to be valid depending on start. Ignored if `en=0`
     */
   def oneCycleStartDoneHandshake(processedSample: SInt): Unit = {
-    val doneReg = RegNext(RegInit(false.B))
+    val doneReg = RegNext(start, false.B)  // reset to 0 one cycle after start
 
     when(start) {
-      doneReg := 1.B
-      sampleOut := Mux(switches.en.asBool, processedSample, sampleIn)
-    }.otherwise {
-      doneReg := 0.B
+      sampleOut := Mux(en, processedSample, sampleIn)
     }
     done := doneReg
   }

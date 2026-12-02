@@ -58,9 +58,11 @@ object AudioTestingUtils {
     * @return
     */
   def gainMock(sample: Int, gain: Int)(implicit p: AudioParams): Int = {
-    sample * (gain / p.maxGain)
+    val scaled = Math.floorDiv(sample * gain, 1 << (p.gainWidth - 1))
+    val maxV = (1 << (p.sampleWidth - 1)) - 1
+    val minV = -(1 << (p.sampleWidth - 1))
+    scaled.max(minV).min(maxV)
   }
-
   /** Compute the expected sample after saturation in software.
     *
     * Note: saturation compares absolute value of sample. So the negative

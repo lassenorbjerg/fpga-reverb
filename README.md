@@ -28,6 +28,7 @@ The baud rate used is `921600` and sample rate of `44.1kHz`.
 ## Status
 | Feature                    | Branch/tag | Verilog           | XDC                 | Works                                                                                   |
 | -------------------------- | ---------- | ----------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| Adder (FIR)                | 0.4.1      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
 | Gain                       | 0.4.0      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
 | Delay line                 | 0.3.2      | delay.v           | delay.xdc           | Tests pass. Playback works on FPGA. Tried with 50ms delay. Not sure if I noticed it.    |
 | Playback with effect chain | 0.3.1      | effectChainGain.v | effectChainGain.xdc | Tests pass.                                                                             |
