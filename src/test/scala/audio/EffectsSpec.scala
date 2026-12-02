@@ -48,6 +48,12 @@ trait AudioEffectSpec extends AnyFlatSpec with ChiselScalatestTester {
     }
   }
 
+  def dequeue[T <: AudioEffect](dut: T): BigInt = {
+    dut.out.ready.poke(true.B)
+    dut.out.waitForValid()
+    return dut.out.bits.peekInt()
+  }
+
   // example:
   // it should "pass" in {
   // testEffect(new AudioEffect, wave=true) { dut =>
@@ -60,7 +66,7 @@ trait AudioEffectSpec extends AnyFlatSpec with ChiselScalatestTester {
 class SaturateSpec extends AudioEffectSpec {
   "SaturateAddGain" should "saturate max amplitude" in {
     testEffect(new SaturateAddGain(threshold = Some(p.maxAmp))) { dut =>
-      dut.switches.gain.poke(50.S)
+      dut.switches.gain.poke(50.U)
       dut.in.enqueue((p.maxAmp - 20).S) // implicit gain test as well
       dut.out.expectDequeue(p.maxAmp.S)
     }
@@ -70,7 +76,7 @@ class SaturateSpec extends AudioEffectSpec {
       val gain = 20
       val sample = -100
       val expected = -120
-      dut.switches.gain.poke(gain.S)
+      dut.switches.gain.poke(gain.U)
       dut.in.enqueue(sample.S)
       dut.out.expectDequeue(expected.S)
     }
@@ -130,28 +136,40 @@ class DelaySpec extends AudioEffectSpec {
 class GainSpec extends AudioEffectSpec {
   val n = 16
   val samples = PcmSineSample(freqHz = 7, numSamples = n, amp = Some(100))
+  val gainDefaultZero = AudioParams.test.copy(defaultGain = 0, gainWidth = 2)
   assert(
     !samples.filter(_ < 0).isEmpty,
     "we want to test with negative samples as well"
   )
-  it should "multiply inputs with gain" in {
-    val threshold = None
-    testEffect(new Gain(threshold)) { dut =>
-      val gain = 10
-      val expected = samples.map(_ * gain)
-      dut.switches.gain.poke(gain)
-      enqDeqExpect(samples.map(_.S), expected.map(_.S), dut)
+  "Gain" should "Set 0 gain to 0" in {
+    testEffect(new Gain(None)(gainDefaultZero)) { dut =>
+      enqDeqExpect(samples.map(_.S), Seq.fill(n)(0.S), dut)
     }
   }
-  it should "multiply inputs with gain and saturate" in {
-    val threshold = Some(10)
-    testEffect(new Gain(threshold)) { dut =>
-      val gain = 10
-      val expected = samples.map((v: Int) => {
-        saturateMock(v * gain, threshold.value)
-      })
-      dut.switches.gain.poke(gain)
-      enqDeqExpect(samples.map(_.S), expected.map(_.S), dut)
+
+  it should "keep sample at mid gain" in {
+    testEffect(new Gain(None)(gainDefaultZero)) { dut =>
+      dut.switches.gain.poke(gainDefaultZero.maxGain >> 1)
+      enqDeqExpect(samples.map(_.S), samples.map(_.S), dut)
+    }
+  }
+  it should "max sample at max gain" in {
+    val gainDefaultZero = AudioParams.test.copy(defaultGain = 0, gainWidth = 2)
+    testEffect(new Gain(None)(gainDefaultZero)) { dut => }
+  }
+  it should "have waveform" in {
+    testEffect(new Gain(None)(gainDefaultZero), true) { dut =>
+      var sample = 0
+      var recv = BigInt(0)
+      var wrong = 0
+      for (i <- Range(0, p.maxGain)) {
+        sample = samples(i % samples.length)
+        dut.switches.gain.poke(i.U)
+        dut.in.enqueue(sample.S)
+        recv = dequeue(dut)
+        if (recv.toInt != gainMock(sample, i)) { wrong += 1 }
+      }
+      assert(wrong == 0)
     }
   }
 }

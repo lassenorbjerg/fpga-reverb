@@ -26,6 +26,25 @@ object SampleHelper {
     saturatedSample
   }
 
+  /** Samples should not overflow when added. Assumes that
+    *
+    * @param gainedSample
+    * @param threshold
+    * @return
+    */
+  def saturateUInt(in: UInt, threshold: Option[Int] = None)(implicit
+      p: AudioParams
+  ): UInt = {
+    val thresholdInt: Int = threshold.getOrElse(p.maxAmp)
+    val saturated: UInt = Wire(UInt(in.getWidth.W))
+    when(in >= thresholdInt.U) {
+      saturated := thresholdInt.U
+    }.otherwise {
+      saturated := in
+    }
+    saturated
+  }
+
   def msToSampleDelay(ms: Int)(implicit p: AudioParams): Int = {
     require(ms >= 0, "requires ms >= 0")
     // sampleRate: samples/s
@@ -37,5 +56,23 @@ object SampleHelper {
       return 1
     }
     return p.sampleRate * ms * 1000
+  }
+
+  /** https://stackoverflow.com/questions/72354549/how-to-set-the-gain-of-16-bit-pcm-samples-without-using-floating-point-math
+    *
+    *   1. Upcast the volume and 16-bit sample to 32-bit integers.
+    *   2. Multiply them as if they were regular integers.
+    *   3. Bitshift the product to the right by 15 bits.
+    *
+    * @param sample
+    * @param gain
+    * @return
+    */
+  def gainer(sample: SInt, gain: UInt)(implicit p: AudioParams): SInt = {
+    val volume = Wire(SInt((p.sampleWidth * 2).W))
+    val upSamp = Wire(SInt((p.sampleWidth * 2).W))
+    volume := gain.zext
+    upSamp := sample
+    (volume * upSamp) >> (p.sampleWidth - 1)
   }
 }

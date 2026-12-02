@@ -4,6 +4,8 @@ import chisel3._
 import chisel3.util._
 import chiseltest.formal.past
 import utils._
+import utils.SampleHelper.saturate
+import utils.SampleHelper.saturateUInt
 
 /** Contract for audio effects: stream of samples in. Stream of samples out.
   * ready/valid on both sides. One input sample gives exactly one output sample.
@@ -18,19 +20,23 @@ import utils._
   * Contract:
   *   - switches.en=0 must send the sample unaltered to sampleOut
   *   - in and out handshakes must be respected
-  * Notes: `StartDoneEffect` extends `AudioEffect`. It implements a Start/Done handshake
+  * Notes: `StartDoneEffect` extends `AudioEffect`. It implements a Start/Done
+  * handshake
   */
 abstract class AudioEffect()(implicit params: AudioParams) extends Module {
-  implicit val p: AudioParams = params
   val in = IO(Flipped(Decoupled(params.sample)))
   val out = IO(Decoupled(params.sample))
   val switches = IO(Input(new Switches))
 
   val en = switches.en.asBool
+  val gainIn = {  // flip MSB to center gain switches
+    if (params.centerGain) {switches.gain ^ (BigInt(1) << params.gainWidth).U}
+    else {switches.gain}
+  }
 }
 
 /** Read AudioEffect docs for additional info.
-  * 
+  *
   * Contract:
   *   - Begin processing the sample when `start` pulses
   *   - Pulse `done` high when processing is done
@@ -73,7 +79,7 @@ abstract class StartDoneEffect()(implicit params: AudioParams)
 
   /** Macro for generating a start/done handshake. Whenever start is high done
     * gets set high in next cycle.
-    * 
+    *
     * Handles `en` logic.
     *
     * @param processedSample:

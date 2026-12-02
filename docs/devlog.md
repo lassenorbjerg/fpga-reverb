@@ -25,6 +25,14 @@ I need to add a way to give a fractional alpha
 I guess gain negative does not do anything
 - it needs to divide
 
+https://stackoverflow.com/questions/72354549/how-to-set-the-gain-of-16-bit-pcm-samples-without-using-floating-point-math
+Found this way to gain
+```
+G = gain << (2*samplewid-gain.w)
+S =Sample << samplewid
+G*S >> (samplewid-1)
+```
+
 # 0.4.1 - Adder (FIR)
 
 This is OOP after all. So we might as well make individual components.

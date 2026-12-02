@@ -3,6 +3,7 @@ package audio
 import chisel.lib.fifo._
 import chisel3._
 import chisel3.util._
+import utils.SampleHelper.gainer
 import utils.SampleHelper.saturate
 import utils._
 
@@ -16,12 +17,11 @@ import util._
 class SaturateAddGain(threshold: Option[Int] = None)(implicit
     params: AudioParams
 ) extends StartDoneEffect() {
-  val gainIn = switches.gain
 
   val isNeg = sampleIn(sampleIn.getWidth - 1)
   val gainedSample = // check if sample is negative, then we subtract otherwise add
     // Use widening arithmetic
-    Mux(isNeg, sampleIn -& gainIn, sampleIn +& gainIn)
+    Mux(isNeg, sampleIn -& gainIn.asSInt, sampleIn +& gainIn.asSInt)
 
   val saturatedSample = saturate(gainedSample, threshold)
 
@@ -60,7 +60,7 @@ class Gain(threshold: Option[Int])(implicit params: AudioParams)
 
   val gainedSample = WireDefault(0.S(params.sampleWidth.W))
   val processedSample = WireDefault(0.S(params.sampleWidth.W))
-  gainedSample := sampleIn * switches.gain
+  gainedSample := gainer(sampleIn, gainIn)
 
   if (threshold.isDefined) {
     processedSample := saturate(gainedSample, threshold)
@@ -71,10 +71,9 @@ class Gain(threshold: Option[Int])(implicit params: AudioParams)
   oneCycleStartDoneHandshake(processedSample)
 }
 
-class Adder(implicit params: AudioParams)
-    extends AudioEffect {
+class Adder(implicit params: AudioParams) extends AudioEffect {
   val sampleToAdd = IO(Flipped(DecoupledIO(params.sample)))
-  
+
   val outReg = RegInit(0.S(params.sampleWidth.W))
   val outValid = RegInit(false.B)
 
@@ -93,26 +92,27 @@ class Adder(implicit params: AudioParams)
   out.bits := outReg
 }
 
-/** Add a delayed 
-  * https://en.wikipedia.org/wiki/Comb_filter
-  * 
+/** Add a delayed https://en.wikipedia.org/wiki/Comb_filter
+  *
   * ```
   *           <-K->       alpha
   *       *->[Delay]->[Gain]-*
   *       |                  |
   *       |                 \ /
   * x[n] -*---------------->(+)--> y[n]
-  * ```                        
+  * ```
   *
-  * @param K: How many sample to delay by
-  // * @param alpha: Signed Scaling factor. Delayed sample is multiplied by this.
+  * @param K:
+  *   How many sample to delay by // * @param alpha: Signed Scaling factor.
+  *   Delayed sample is multiplied by this.
   * @param params
   */
-class CombFilter(K: Int)(implicit params: AudioParams) extends AudioEffect {  
+class CombFilter(K: Int, alpha: Option[Int])(implicit params: AudioParams)
+    extends AudioEffect {
   val delay = Module(new Delay(K))
   // TODO: Add proper alpha fraction. Right now we just send switch gain
-  val gain = Module(new Gain(threshold=Some(params.maxGain)))
-  val delayChain = AudioEffect.chain(in, Seq(delay, gain), en=en)
+  val gainM = Module(new Gain(threshold = Some(params.maxGain)))
+  val delayChain = AudioEffect.chain(in, Seq(delay, gainM), en = en)
   val adder = Module(new Adder)
 
   adder.in <> in
