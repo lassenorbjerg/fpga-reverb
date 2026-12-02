@@ -11,6 +11,49 @@ This project is part of a 5 ECTS special course during my MSc in Computer Engine
   - Creating a chisel framework such that audio effect ideas can just be created and integrated standalone
 - Scheduling my own project in preparation for managerial tasks of the thesis
 
+## Summary
+
+An effect chain framework has been made.
+- Every effect extends `AudioEffect`
+  - Contract:
+    - input sample `in: Decoupled[SInt]`
+    - output sample `in: Decoupled[SInt]`
+- `AudioEffect`s can be `chain`ed
+  - |src|`<>`|in|`<fx1>`|out|`<>`|in|`fx2`|out|
+  - Just give a src and a Seq of effects
+- Implemented effects
+  - `Gain`
+  - `Adder`
+    - `FIR`
+  - `CombFilter`
+  - `Stutter`
+
+No IIR effects have been made
+- i.e. no proper reverb effect
+- Only echo
+  - CombFilter
+
+There are python scripts for sending and receiving microphone data
+- These are entirely created by AI
+- Look at the makefile for available commands
+
+## Demo
+
+The project will be demoed 4/12/26. 
+
+Version 0.5.1 will be shown
+- dry playback
+- stutter effect (`sw V2`)
+- comb filter (`sw T3`)
+  - gain
+- both at same time
+
+A wireless headset will be used
+- most convenient even though it adds latency
+- Will play through speaker and go far away from pc i guess
+  - maybe on a discord call?
+
+
 ## Setup
 The working setup is
 
@@ -26,17 +69,18 @@ The baud rate used is `921600` and sample rate of `44.1kHz`.
 > See section [Set baud rate (Windows)](#set-baud-rate-windows)
 
 ## Status
-| Feature                    | Branch/tag | Verilog           | XDC                 | Works                                                                                   |
-| -------------------------- | ---------- | ----------------- | ------------------- | --------------------------------------------------------------------------------------- |
-| Stutter on FPGA            | 0.5.1      | stutter           | stutter.xdc         |                                                                                         |
-| Stutter                    | 0.5.0      |                   |                     | Tests pass.                                                                             |
-| Comb filter on FPGA        | 0.4.3      | comb.v            | comb.xdc            | Works on FPGA. Uses switches for gain.                                                  |
-| Comb filter                | 0.4.2      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
-| Adder (FIR)                | 0.4.1      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
-| Gain                       | 0.4.0      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
-| Delay line                 | 0.3.2      | delay.v           | delay.xdc           | Tests pass. Playback works on FPGA. Tried with 50ms delay. Not sure if I noticed it.    |
-| Playback with effect chain | 0.3.1      | effectChainGain.v | effectChainGain.xdc | Tests pass.                                                                             |
-| Real-time raw playback     | 0.3.0      | echoNew.v         | echoNew.xdc         | Yes. It is undistorted playback. Although it does have a fairly significant delay ~90ms |
+| Feature                         | Branch/tag | Verilog           | XDC                 | Works                                                                                   |
+| ------------------------------- | ---------- | ----------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| Stutter on FPGA. Nicer switches | 0.5.2      | stutterSwitches.v | stutterSwitches.xdc | Stutter does not work. Comb still seems to.                                             |
+| Stutter on FPGA                 | 0.5.1      | stutter           | stutter.xdc         |                                                                                         |
+| Stutter                         | 0.5.0      |                   |                     | Tests pass.                                                                             |
+| Comb filter on FPGA             | 0.4.3      | comb.v            | comb.xdc            | Works on FPGA. Uses switches for gain.                                                  |
+| Comb filter                     | 0.4.2      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
+| Adder (FIR)                     | 0.4.1      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
+| Gain                            | 0.4.0      |                   |                     | Tests pass. Not tested on FPGA.                                                         |
+| Delay line                      | 0.3.2      | delay.v           | delay.xdc           | Tests pass. Playback works on FPGA. Tried with 50ms delay. Not sure if I noticed it.    |
+| Playback with effect chain      | 0.3.1      | effectChainGain.v | effectChainGain.xdc | Tests pass.                                                                             |
+| Real-time raw playback          | 0.3.0      | echoNew.v         | echoNew.xdc         | Yes. It is undistorted playback. Although it does have a fairly significant delay ~90ms |
 
 
 
