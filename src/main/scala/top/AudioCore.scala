@@ -26,18 +26,45 @@ class AudioCore(p: AudioParams = AudioParams.hardware) extends Module {
   val samples = toSamples.out
 
   val delaySamples: Int = msToSampleDelay(p.msDelay)
+  val delayStutter: Int = msToSampleDelay(
+    10
+  )
 
   /** Have the delayed be louder than the main sample
     */
-  val effect1: CombFilter = Module(
-    new CombFilter(K = delaySamples)
+  val effect1: Stutter = Module(
+    new Stutter()
   )
+  effect1.K := io.sw.gain << 7 // gain=0x1~3ms, gain=0xff~700ms
+  effect1.switches.en := io.sw.en.asBool || io.sw.rest(
+    0
+  ) // have local enable as well
+  effect1.switches.gain := io.sw.gain
+  effect1.switches.rest := io.sw.rest
+
+  val effect2: CombFilter = Module(
+    new CombFilter(K = delaySamples, alpha = Some(0.4))
+  )
+  effect2.switches.en := io.sw.en.asBool || io.sw.rest(
+    1
+  ) // have local enable as well
+  effect2.switches.gain := io.sw.gain
+  effect2.switches.rest := io.sw.rest
+  val effect3: Saturate = Module(
+    new Saturate(threshold = Some(params.maxAmp))
+  )
+  effect3.switches.en := io.sw.en.asBool || io.sw.rest(
+    2
+  ) // have local enable as well
+  effect3.switches.gain := io.sw.gain
+  effect3.switches.rest := io.sw.rest
 
   val effects: Seq[AudioEffect] = Seq(
-    effect1
+    effect1,
+    effect2,
+    effect3
   )
 
-  AudioEffect.connect(io.sw, effects)
   val processedSample = AudioEffect.chain(toSamples.out, effects)
 
   toBytes.in <> processedSample

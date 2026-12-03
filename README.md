@@ -41,7 +41,7 @@ There are python scripts for sending and receiving microphone data
 
 The project will be demoed 4/12/26. 
 
-Version 0.5.1 will be shown
+Version 0.5.0 will be shown
 - dry playback
 - stutter effect (`sw V2`)
 - comb filter (`sw T3`)
@@ -50,8 +50,9 @@ Version 0.5.1 will be shown
 
 A wireless headset will be used
 - most convenient even though it adds latency
-- Will play through speaker and go far away from pc i guess
-  - maybe on a discord call?
+- Will have headset on
+  - Have OBS record pc audio
+  - play with switches
 
 
 ## Setup
