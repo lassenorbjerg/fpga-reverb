@@ -5,7 +5,7 @@ set repo     [file dirname [file dirname [file normalize [info script]]]]
 set xdc      [file join $repo xdc_files Nexys4DDR_latest.xdc]
 set out_root [file join $repo vivado bitstreams]
 
-# Whitelist: only these get built (names in generated/ without .sv)
+# Whitelist: only these get built (names in generated/ without .v)
 set whitelist {drum bass synth riser-bad}
 
 # -tclargs overrides the whitelist (used to run builds in parallel)
@@ -13,13 +13,13 @@ if {$argc > 0} { set whitelist $argv }
 
 set failed {}
 foreach name $whitelist {
-    set sv  [file join $repo generated $name.v]
+    set v   [file join $repo generated $name.v]
     set out [file join $out_root $name]
     file mkdir $out
     puts "=== $name ==="
     if {[catch {
         close_project -quiet
-        read_verilog -sv $sv
+        read_verilog $v
         read_xdc $xdc
         synth_design -top $top -part $part -directive RuntimeOptimized
         opt_design   -directive RuntimeOptimized
