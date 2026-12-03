@@ -18,8 +18,8 @@ object Env {
 
   val BaudRate: Int = 921_600 // bits/s
   val sampleRate: Int = 44_100 // Hz
-  val stutterWidth: Int = 32 // idk what to base this on
+  val stutterWidth: Int = 32  // idk what to base this on
 
-  val msDelay: Int = 300 // 1s = 1000ms
-  val fileName: String = "stutterSwitch"
+  val msDelay: Int = 500  // 1s = 1000ms
+  val fileName: String = "comb"
 }
