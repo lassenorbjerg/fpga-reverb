@@ -32,7 +32,8 @@ case class AudioParams(
     val enAlwaysHigh: Boolean = false,
     val centerGain: Boolean = false,
     val amntSwitches: Int = Board.amntSwitches,
-    val stutterWidth: Int = Env.stutterWidth
+    val stutterWidth: Int = Env.stutterWidth,
+    val msStutter: Int = Env.msStutter,
 ) {
   require(sampleWidth > 0, "Sample width must be positive")
   require(sampleWidth <= 24, "Sample width must not exceed 24 bits")
