@@ -38,7 +38,7 @@ class AudioCore(p: AudioParams = AudioParams.hardware) extends Module {
   )
 
   AudioEffect.connect(io.sw, effects)
-  val processedSample = AudioEffect.chain(toSamples.out, effects, en)
+  val processedSample = AudioEffect.chain(toSamples.out, effects)
 
   toBytes.in <> processedSample
   toBytes.out <> io.tx
