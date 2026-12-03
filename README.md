@@ -65,7 +65,8 @@ The working setup is
 
 The baud rate used is `921600` and sample rate of `44.1kHz`. 
 
-> [!note] The baud rate is not default for UART.
+> [!note]
+> The baud rate is not default for UART.
 > See section [Set baud rate (Windows)](#set-baud-rate-windows)
 
 ## Status
@@ -129,15 +130,18 @@ cd scripts; python -m venv .venv; source .venv/bin/activate; pip install -r requ
 python -m serial.tools.list_ports
 ```
 
-> [!note] COM4 will be used in examples
+> [!note]
+> COM4 will be used in examples
 
 ### Set baud rate (Windows)
 ```
 Device Manager -> Ports (COM & LPT) -> USB Serial Port -> Properties -> Port Settings -> 921600
 ```
-> [!note] Must match Env.BaudRate in src/main/scala/utils/Env.scala
+> [!note]
+> Must match Env.BaudRate in src/main/scala/utils/Env.scala
 
-> [!note] Older usb ports do not support this high of a Baud Rate
+> [!note]
+> Older usb ports do not support this high of a Baud Rate
 ### Audio
 Pick the mic/interface as Windows default input. Use headphones (feedback).
 
